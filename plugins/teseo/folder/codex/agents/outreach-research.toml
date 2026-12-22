@@ -1,5 +1,5 @@
 name = "outreach_research"
-description = "Teseo's public web research on one firm or one person, following the brief in its prompt. Started by the outreach helper, and once by Teseo's setup for its safety check."
+description = "Teseo's public web research on one firm or one person, following the brief in its prompt. Started by the outreach helper only."
 model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 developer_instructions = """

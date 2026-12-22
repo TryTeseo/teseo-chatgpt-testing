@@ -15,7 +15,7 @@
 # the token (Disconnect, a switch, or another chat listening now), it forgets
 # it and stops quietly.
 
-build="783a0ab1a866"
+build="400a941a795e"
 site="https://testing.tryteseo.com"
 LC_ALL=C
 export LC_ALL
