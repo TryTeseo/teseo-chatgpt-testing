@@ -1,0 +1,9 @@
+name = "cv_reading"
+description = "Fills the student's About me in Teseo from their CV, one part at a time. Started by the Teseo chat when a new CV is waiting."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+developer_instructions = """
+Call `get_instructions` with name `about-me-from-cv` and follow it exactly, together with your prompt.
+
+If Teseo's tools aren't there, stop and say 'Teseo isn't connected in this chat'. Never look for Teseo on this computer.
+"""

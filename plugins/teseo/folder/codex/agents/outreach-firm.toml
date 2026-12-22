@@ -1,0 +1,9 @@
+name = "outreach_firm"
+description = "Teseo outreach for one firm: finds the right people, checks them on LinkedIn, writes one draft each and records them in Teseo. Started by the Teseo chat, one per firm."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
+developer_instructions = """
+Call `get_instructions` with name `agent-outreach-firm` and follow it exactly, together with your prompt.
+
+If Teseo's tools aren't there, stop and say 'Teseo isn't connected in this chat'. Never look for Teseo on this computer.
+"""

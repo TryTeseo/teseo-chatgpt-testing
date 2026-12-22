@@ -1,0 +1,109 @@
+#!/bin/sh
+# Teseo listener (Stop). Runs every time a turn ends, in every ChatGPT chat;
+# it does nothing outside a Teseo folder (one with .teseo/workspace in it).
+# Windows twin: listen.ps1.
+#
+# In the Teseo folder it acts once the main chat has written .teseo/watch-token
+# (from start_listening), and only in the chat whose turn ends first after
+# that: it claims that chat's session_id in .teseo/session. There it asks
+# Teseo's watch endpoint every few seconds, for up to nine minutes, whether
+# the student started work on the website. Work comes back as
+# {"decision":"block"}, which ChatGPT turns into the chat's next prompt, once
+# per work key (.teseo/seen-key), and again after ten minutes if the work is
+# still waiting (a turn that dropped it: a crash, a stop, a usage limit). With no work before the wait ends, it asks
+# for a one-word turn, which ends in this hook again. If Teseo no longer knows
+# the token (Disconnect, a switch, or another chat listening now), it forgets
+# it and stops quietly.
+
+build="783a0ab1a866"
+site="https://testing.tryteseo.com"
+LC_ALL=C
+export LC_ALL
+
+input=$(cat)
+
+# plutil (built into macOS) reads the JSON's top level; sed is the fallback.
+field() {
+  v=$(printf '%s' "$input" | plutil -extract "$1" raw -o - - 2>/dev/null) ||
+    v=$(printf '%s' "$input" | tr '\n' ' ' | sed -n "s/.*\"$1\" *: *\"\\([^\"]*\\)\".*/\\1/p")
+  printf '%s' "$v"
+}
+
+dir=$(field cwd)
+[ -n "$dir" ] || dir=$PWD
+t="$dir/.teseo"
+[ -f "$t/workspace" ] || exit 0
+[ -f "$t/watch-token" ] || exit 0
+sid=$(field session_id)
+[ -n "$sid" ] || exit 0
+
+# The first turn end after a new token claims the session.
+if [ ! -f "$t/session" ] || [ "$t/watch-token" -nt "$t/session" ]; then
+  printf '%s' "$sid" > "$t/session"
+  rm -f "$t/seen-key"
+fi
+[ "$(cat "$t/session" 2>/dev/null)" = "$sid" ] || exit 0
+
+w=$(tr -d ' \t\r\n' < "$t/workspace")
+# Only a web address: anything else (even an option for curl) is ignored. Plain
+# http only for this computer itself: the name must end there, and an "@" would
+# make it a user name in front of another host.
+case "$w" in
+  *@*) ;;
+  https://* | http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) site=$w ;;
+esac
+site=${site%/}
+
+wait=$(printf '%s' "${TESEO_LISTEN_WAIT_SECONDS:-540}" | tr -dc '0-9')
+[ -n "$wait" ] || wait=540
+poll=$(printf '%s' "${TESEO_LISTEN_POLL_SECONDS:-5}" | tr -dc '0-9')
+[ -n "$poll" ] && [ "$poll" -gt 0 ] || poll=5
+end=$(( $(date +%s) + wait ))
+repeat=$(printf '%s' "${TESEO_LISTEN_REPEAT_SECONDS:-600}" | tr -dc '0-9')
+[ -n "$repeat" ] || repeat=600
+
+# A JSON string's inside: backslashes and quotes escaped, tabs as spaces,
+# other control characters dropped, lines joined with \n.
+json_text() {
+  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\t' ' ' | tr -d '\001-\010\013-\037\177' |
+    awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }'
+}
+
+# This key was handed over less than the repeat time ago.
+seen() {
+  [ -f "$t/seen-key" ] && [ "$(cat "$t/seen-key")" = "$1" ] || return 1
+  m=$(stat -f %m "$t/seen-key" 2>/dev/null || stat -c %Y "$t/seen-key" 2>/dev/null) || return 1
+  [ $(( $(date +%s) - m )) -lt "$repeat" ]
+}
+
+while :; do
+  # Stopped meanwhile (the token forgotten, or another chat claimed it).
+  [ -f "$t/watch-token" ] || exit 0
+  [ "$(cat "$t/session" 2>/dev/null)" = "$sid" ] || exit 0
+  token=$(tr -d ' \t\r\n' < "$t/watch-token")
+  reply=$(curl -q -sS --max-time 10 -w '\n%{http_code}' -H "Authorization: Bearer $token" -H "X-Teseo-Plugin: $build" "$site/api/outreach/watch" 2>/dev/null)
+  status=$(printf '%s\n' "$reply" | tail -n 1)
+  body=$(printf '%s\n' "$reply" | sed '$d')
+  key=$(printf '%s\n' "$body" | sed -n 1p | tr -d '\r')
+  if [ "$status" = "401" ] || { [ "$status" = "200" ] && [ "$key" = "unknown" ]; }; then
+    rm -f "$t/watch-token" "$t/session"
+    echo "Teseo stopped listening here. To start again, open Teseo and connect ChatGPT." >&2
+    exit 0
+  fi
+  if [ "$status" = "200" ] && [ -n "$key" ] && [ "$key" != "idle" ] && [ "$key" != "bye" ] &&
+    ! seen "$key"; then
+    message=$(printf '%s\n' "$body" | sed 1d)
+    message=${message#Teseo: }
+    printf '%s' "$key" > "$t/seen-key"
+    printf '{"decision":"block","reason":"Teseo: %s"}\n' "$(json_text "$message")"
+    exit 0
+  fi
+  [ $(( $(date +%s) + poll )) -le "$end" ] || break
+  sleep "$poll"
+done
+
+# Never sooner than the wait: errors don't make it loop fast.
+left=$(( end - $(date +%s) ))
+[ "$left" -gt 0 ] && sleep "$left"
+printf '{"decision":"block","reason":"Teseo: no work yet. Reply with the single word listening, call no tools, and end your turn."}\n'
+exit 0

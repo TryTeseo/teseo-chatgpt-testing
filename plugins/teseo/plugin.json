@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "teseo",
+  "version": "1.0.0-783a0ab1a866",
+  "description": "Teseo — your outreach, run by your own ChatGPT: finds the right people at the firms you track, checks them on LinkedIn in your browser, and saves personal emails as drafts for you to send.",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json",
+      "interface": {
+        "displayName": "Teseo",
+        "shortDescription": "Your outreach to the firms you track, saved as drafts for you to send",
+        "developerName": "Teseo",
+        "category": "Productivity"
+      }
+    }
+  }
+}

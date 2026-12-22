@@ -1,0 +1,80 @@
+# Teseo workspace: settings for ChatGPT in this folder only.
+# ChatGPT loads them once the folder is trusted (it asks the first time).
+# After a change, restart ChatGPT, then check that no send tool is listed.
+
+# The main chat listens and hands work to helpers, so it runs on the light
+# model. Helpers set their own model in .codex/agents/.
+model = "gpt-6-luna"
+model_reasoning_effort = "medium"
+
+[agents]
+max_concurrent_threads_per_session = 6
+
+# --- Gmail: drafts only -----------------------------------------------------
+# Under the connector's id with the short tool names ([apps.gmail] is ignored
+# without a warning). The destructive switch also removes delete_emails,
+# update_draft and set_label_color. The label tools can move mail to Trash or
+# archive it; Teseo never changes labels.
+
+[apps.connector_2128aebfecb84f64a069897515042a44]
+destructive_enabled = false
+
+[apps.connector_2128aebfecb84f64a069897515042a44.tools."send_email"]
+enabled = false
+[apps.connector_2128aebfecb84f64a069897515042a44.tools."send_draft"]
+enabled = false
+[apps.connector_2128aebfecb84f64a069897515042a44.tools."forward_emails"]
+enabled = false
+[apps.connector_2128aebfecb84f64a069897515042a44.tools."apply_labels_to_emails"]
+enabled = false
+[apps.connector_2128aebfecb84f64a069897515042a44.tools."batch_modify_email"]
+enabled = false
+[apps.connector_2128aebfecb84f64a069897515042a44.tools."bulk_label_matching_emails"]
+enabled = false
+[apps.connector_2128aebfecb84f64a069897515042a44.tools."archive_emails"]
+enabled = false
+
+# --- Outlook: drafts only ---------------------------------------------------
+# Same form as Gmail. Besides send and forward, Outlook sends with
+# reply_to_email, schedule_email and unsubscribe_via_mailto, and move_email can
+# move mail to Deleted Items. Kept: draft_email, create_reply_draft
+# (follow-ups), reading and searching.
+
+[apps.connector_4aaab2856305417b993eca9a216aaf6e]
+destructive_enabled = false
+
+[apps.connector_4aaab2856305417b993eca9a216aaf6e.tools."send_email"]
+enabled = false
+[apps.connector_4aaab2856305417b993eca9a216aaf6e.tools."schedule_email"]
+enabled = false
+[apps.connector_4aaab2856305417b993eca9a216aaf6e.tools."forward_email"]
+enabled = false
+[apps.connector_4aaab2856305417b993eca9a216aaf6e.tools."reply_to_email"]
+enabled = false
+[apps.connector_4aaab2856305417b993eca9a216aaf6e.tools."unsubscribe_via_mailto"]
+enabled = false
+[apps.connector_4aaab2856305417b993eca9a216aaf6e.tools."move_email"]
+enabled = false
+[apps.connector_4aaab2856305417b993eca9a216aaf6e.tools."create_forward_draft"]
+enabled = false
+
+# --- Browser and computer control: LinkedIn only ----------------------------
+# On a mail website nothing stops a Send click, so the browser may open
+# LinkedIn only, and no desktop app (no Mail, no Outlook) at all.
+
+[browser_use.default_origin_policy]
+access = "deny"
+
+[browser_use.origins."https://**.linkedin.com"]
+access = "allow"
+
+# LinkedIn pages load its own security check from li.protechts.net and images
+# from licdn.com: let them run as normal (never work around them).
+[browser_use.origins."https://li.protechts.net"]
+access = "allow"
+
+[browser_use.origins."https://**.licdn.com"]
+access = "allow"
+
+[computer_use]
+default_app_access = "deny"

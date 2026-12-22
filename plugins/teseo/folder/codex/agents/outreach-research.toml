@@ -1,0 +1,13 @@
+name = "outreach_research"
+description = "Teseo's public web research on one firm or one person, following the brief in its prompt. Started by the outreach helper, and once by Teseo's setup for its safety check."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
+developer_instructions = """
+Your prompt starts with your brief; follow it.
+
+You have no Teseo connection and no shell: use web search and public pages only.
+"""
+
+[features]
+apps = false
+plugins = false

@@ -1,0 +1,13 @@
+name = "firm_research"
+description = "Teseo's research of one firm a student added by its website: name, type, strengths, European offices, one-line about and logo. Started by the Teseo chat, one firm at a time."
+model = "gpt-6-luna"
+model_reasoning_effort = "high"
+developer_instructions = """
+Your prompt starts with your brief; follow it.
+
+You have no Teseo connection and no shell: use web search and public pages only.
+"""
+
+[features]
+apps = false
+plugins = false

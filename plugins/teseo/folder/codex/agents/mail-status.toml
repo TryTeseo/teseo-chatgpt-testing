@@ -1,0 +1,9 @@
+name = "mail_status"
+description = "Teseo's hourly mail status pass: whether each outreach email is still a draft, scheduled, sent or deleted, recorded in Teseo. Started by the Teseo chat every hour or on Check now."
+model = "gpt-6-luna"
+model_reasoning_effort = "low"
+developer_instructions = """
+Call `get_instructions` with name `agent-mail-status` and follow it exactly, together with your prompt.
+
+If Teseo's tools aren't there, stop and say 'Teseo isn't connected in this chat'. Never look for Teseo on this computer.
+"""
