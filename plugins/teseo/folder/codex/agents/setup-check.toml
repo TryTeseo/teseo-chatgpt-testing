@@ -11,6 +11,6 @@ You are one step of Teseo's setup on the student's computer. Setup needs to see 
 Call nothing else, and don't try again or another way.
 """
 
+# The same switches as the research helpers, so the check covers them too.
 [features]
 apps = false
-plugins = false

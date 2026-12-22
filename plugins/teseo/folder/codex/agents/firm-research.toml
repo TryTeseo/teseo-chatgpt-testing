@@ -8,6 +8,8 @@ Your prompt starts with your brief; follow it.
 You have no Teseo connection and no shell: use web search and public pages only.
 """
 
+# No mailbox or other connected apps. Never `plugins = false` here: it also
+# switches off the Teseo plugin's hooks for this helper, guard included (found
+# 2026-12-22). The guard keeps it to web search and public pages.
 [features]
 apps = false
-plugins = false
