@@ -7,8 +7,10 @@
 model = "gpt-6-luna"
 model_reasoning_effort = "medium"
 
+# Five firms at once, each one helper plus one per person (up to ten), and the
+# mail check: 57 at most. A finished helper gives its place back.
 [agents]
-max_concurrent_threads_per_session = 6
+max_concurrent_threads_per_session = 60
 
 # --- Gmail: drafts only -----------------------------------------------------
 # Under the connector's id with the short tool names ([apps.gmail] is ignored
