@@ -64,5 +64,5 @@ try {
   }
 } catch { Failed }
 
-if ($wrote) { Say "it just put its files in this folder, and ChatGPT only loads them after a restart." "Your Teseo folder is ready. Quit ChatGPT and open it again, start a new chat in the Teseo folder (trust the folder if it asks), then send the same message." }
+if ($wrote) { Say "it just put its files in this folder, and ChatGPT only loads them in a new chat." "Your Teseo folder is ready. Start a new chat in the Teseo folder (trust the folder if it asks), then send the same message." }
 exit 0

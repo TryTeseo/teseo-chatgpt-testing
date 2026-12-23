@@ -2,7 +2,7 @@
 # that file's notes. Does nothing outside a Teseo folder (.teseo/workspace).
 # Untested until Part 5's Windows run.
 $ErrorActionPreference = "SilentlyContinue"
-$build = "f2ec1f5326c0"
+$build = "2ec342e5f70c"
 $site = "https://testing.tryteseo.com"
 
 $raw = [Console]::In.ReadToEnd()

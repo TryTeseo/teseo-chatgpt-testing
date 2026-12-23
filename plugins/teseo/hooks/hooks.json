@@ -1,5 +1,5 @@
 {
-  "description": "Teseo: puts its files in the folder where you send its setup message, keeps outreach to drafts and LinkedIn reading, and listens for work started on the Teseo website. In any other chat it does nothing.",
+  "description": "Teseo: puts its files in the folder where you send its setup message, keeps outreach to drafts and LinkedIn reading, listens for work started on the Teseo website, and tells the website when your ChatGPT plan runs out of usage. In any other chat it does nothing.",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -21,6 +21,19 @@
             "command": "sh \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\"",
             "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$env:PLUGIN_ROOT\\hooks\\guard.ps1\"",
             "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostModelRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/limit.sh\"",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$env:PLUGIN_ROOT\\hooks\\limit.ps1\"",
+            "async": true,
+            "timeout": 20
           }
         ]
       }
