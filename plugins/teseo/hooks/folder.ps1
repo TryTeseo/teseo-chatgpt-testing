@@ -8,8 +8,8 @@ function Say($what, $line) {
   @{ hookSpecificOutput = @{ hookEventName = "UserPromptSubmit"; additionalContext = $note } } | ConvertTo-Json -Compress -Depth 3
   exit 0
 }
-function Other { Say "this folder is not a Teseo folder, so nothing was written to it." "Teseo needs a folder of its own. Make a new, empty folder called Teseo, open it in ChatGPT, then send the same message there." }
-function Failed { Say "its files could not be written to this folder." "Teseo couldn't write to this folder. Make a new, empty folder called Teseo, open it in ChatGPT, then send the same message there." }
+function Other { Say "this folder is not a Teseo folder, so nothing was written to it." "Teseo needs a folder of its own. Make a new, empty folder called TeseoGPT, open it in ChatGPT, then send the same message there." }
+function Failed { Say "its files could not be written to this folder." "Teseo couldn't write to this folder. Make a new, empty folder called TeseoGPT, open it in ChatGPT, then send the same message there." }
 function IsLink($p) {
   $i = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
   return ($i -and ($i.Attributes -band [IO.FileAttributes]::ReparsePoint))
@@ -64,5 +64,5 @@ try {
   }
 } catch { Failed }
 
-if ($wrote) { Say "it just put its files in this folder, and ChatGPT only loads them in a new chat." "Your Teseo folder is ready. Start a new chat in the Teseo folder (trust the folder if it asks), then send the same message." }
+if ($wrote) { Say "it just put its files in this folder, and ChatGPT only loads them in a new chat." "Your TeseoGPT folder is ready. Start a new chat in the TeseoGPT folder (trust the folder if it asks), then send the same message." }
 exit 0

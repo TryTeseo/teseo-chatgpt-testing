@@ -12,7 +12,7 @@ input=$(cat)
 case "$input" in *'"status":"failed"'* | *'"status": "failed"'*) ;; *) exit 0 ;; esac
 case "$input" in *"usage limit"* | *"out of credits"* | *"spend cap"*) ;; *) exit 0 ;; esac
 
-build="2ec342e5f70c"
+build="342106c37520"
 site="https://testing.tryteseo.com"
 
 field() {

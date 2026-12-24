@@ -14,13 +14,21 @@
 # for a one-word turn, which ends in this hook again. If Teseo no longer knows
 # the token (Disconnect, a switch, or another chat listening now), it forgets
 # it and stops quietly.
+#
+# It also stops quietly once the plugin it belongs to is gone: updating Teseo
+# removes the old plugin's folder while this may still be waiting, and that
+# chat then has no guard, so it must get no work. The files in .teseo stay as
+# they are: the new chat's listener takes them over.
 
-build="2ec342e5f70c"
+build="342106c37520"
 site="https://testing.tryteseo.com"
 LC_ALL=C
 export LC_ALL
 
 input=$(cat)
+
+here=$(dirname "$0")
+gone() { [ ! -f "$here/guard.sh" ]; }
 
 # plutil (built into macOS) reads the JSON's top level; sed is the fallback.
 field() {
@@ -77,11 +85,14 @@ seen() {
 }
 
 while :; do
+  if gone; then exit 0; fi
   # Stopped meanwhile (the token forgotten, or another chat claimed it).
   [ -f "$t/watch-token" ] || exit 0
   [ "$(cat "$t/session" 2>/dev/null)" = "$sid" ] || exit 0
   token=$(tr -d ' \t\r\n' < "$t/watch-token")
   reply=$(curl -q -sS --max-time 10 -w '\n%{http_code}' -H "Authorization: Bearer $token" -H "X-Teseo-Plugin: $build" "$site/api/outreach/watch" 2>/dev/null)
+  # Removed while the reply was on its way: whatever it brings stays on Teseo.
+  if gone; then exit 0; fi
   status=$(printf '%s\n' "$reply" | tail -n 1)
   body=$(printf '%s\n' "$reply" | sed '$d')
   key=$(printf '%s\n' "$body" | sed -n 1p | tr -d '\r')
@@ -105,5 +116,6 @@ done
 # Never sooner than the wait: errors don't make it loop fast.
 left=$(( end - $(date +%s) ))
 [ "$left" -gt 0 ] && sleep "$left"
+if gone; then exit 0; fi
 printf '{"decision":"block","reason":"Teseo: no work yet. Reply with the single word listening, call no tools, and end your turn."}\n'
 exit 0

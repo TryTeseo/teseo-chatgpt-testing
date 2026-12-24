@@ -30,8 +30,8 @@ say() {
   printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"Note from the Teseo plugin: %s Do not set anything up now. Call no tools. Reply with only this: %s"}}\n' "$1" "$2"
   exit 0
 }
-other() { say "this folder is not a Teseo folder, so nothing was written to it." "Teseo needs a folder of its own. Make a new, empty folder called Teseo, open it in ChatGPT, then send the same message there."; }
-failed() { say "its files could not be written to this folder." "Teseo couldn't write to this folder. Make a new, empty folder called Teseo, open it in ChatGPT, then send the same message there."; }
+other() { say "this folder is not a Teseo folder, so nothing was written to it." "Teseo needs a folder of its own. Make a new, empty folder called TeseoGPT, open it in ChatGPT, then send the same message there."; }
+failed() { say "its files could not be written to this folder." "Teseo couldn't write to this folder. Make a new, empty folder called TeseoGPT, open it in ChatGPT, then send the same message there."; }
 
 src=$(cd "$(dirname "$0")/../folder" 2>/dev/null && pwd -P) || failed
 dir=$(field cwd)
@@ -69,5 +69,5 @@ for f in "$src"/codex/agents/*.toml; do
 done
 put teseo/workspace .teseo/workspace
 
-[ -z "$wrote" ] || say "it just put its files in this folder, and ChatGPT only loads them in a new chat." "Your Teseo folder is ready. Start a new chat in the Teseo folder (trust the folder if it asks), then send the same message."
+[ -z "$wrote" ] || say "it just put its files in this folder, and ChatGPT only loads them in a new chat." "Your TeseoGPT folder is ready. Start a new chat in the TeseoGPT folder (trust the folder if it asks), then send the same message."
 exit 0

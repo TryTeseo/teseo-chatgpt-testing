@@ -2,7 +2,7 @@
 # that file's notes. Does nothing outside a Teseo folder (.teseo/workspace).
 # Untested until Part 5's Windows run.
 $ErrorActionPreference = "SilentlyContinue"
-$build = "2ec342e5f70c"
+$build = "342106c37520"
 $site = "https://testing.tryteseo.com"
 
 $raw = [Console]::In.ReadToEnd()
@@ -11,6 +11,10 @@ try { $hook = $raw | ConvertFrom-Json } catch {}
 if (-not $hook) { exit 0 }
 $dir = [string]$hook.cwd
 if (-not $dir) { $dir = (Get-Location).Path }
+# Whether an update has removed the plugin this belongs to.
+$guard = Join-Path $PSScriptRoot "guard.ps1"
+function Gone { return -not (Test-Path -LiteralPath $guard -PathType Leaf) }
+
 $t = Join-Path $dir ".teseo"
 $tokenFile = Join-Path $t "watch-token"
 $sessionFile = Join-Path $t "session"
@@ -58,6 +62,7 @@ function Block($reason) {
 }
 
 while ($true) {
+  if (Gone) { exit 0 }
   if (-not (Test-Path -LiteralPath $tokenFile)) { exit 0 }
   if ((ReadText $sessionFile) -ne $sid) { exit 0 }
   $token = ReadText $tokenFile
@@ -74,6 +79,8 @@ while ($true) {
   } catch {
     if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
   }
+  # Removed while the reply was on its way: whatever it brings stays on Teseo.
+  if (Gone) { exit 0 }
   $lines = $body -split "\r?\n"
   $key = ([string]$lines[0]).Trim("`r")
   if ($status -eq 401 -or ($status -eq 200 -and $key -eq "unknown")) {
@@ -95,5 +102,6 @@ while ($true) {
 # Never sooner than the wait: errors don't make it loop fast.
 $left = ($end - (Get-Date)).TotalSeconds
 if ($left -gt 0) { Start-Sleep -Milliseconds ([int]($left * 1000)) }
+if (Gone) { exit 0 }
 Block "Teseo: no work yet. Reply with the single word listening, call no tools, and end your turn."
 exit 0
