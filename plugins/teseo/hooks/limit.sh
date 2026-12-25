@@ -12,7 +12,7 @@ input=$(cat)
 case "$input" in *'"status":"failed"'* | *'"status": "failed"'*) ;; *) exit 0 ;; esac
 case "$input" in *"usage limit"* | *"out of credits"* | *"spend cap"*) ;; *) exit 0 ;; esac
 
-build="342106c37520"
+build="c602da3c017d"
 site="https://testing.tryteseo.com"
 
 field() {
@@ -28,13 +28,10 @@ t="$dir/.teseo"
 sid=$(field session_id)
 [ -n "$sid" ] && [ "$(cat "$t/session" 2>/dev/null)" = "$sid" ] || exit 0
 
-w=$(tr -d ' \t\r\n' < "$t/workspace")
-# Only a web address, as in listen.sh.
-case "$w" in
-  *@*) ;;
-  https://* | http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) site=$w ;;
-esac
+# This plugin's own site only, as in listen.sh.
 site=${site%/}
+w=$(tr -d ' \t\r\n' < "$t/workspace")
+[ -z "$w" ] || [ "${w%/}" = "$site" ] || exit 0
 
 # When it ends: the latest reset among the limits that are used up, from the
 # chat's own record. 0 when it isn't there; Teseo then gives no time.

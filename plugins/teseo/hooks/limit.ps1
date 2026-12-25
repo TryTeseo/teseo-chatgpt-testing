@@ -4,7 +4,7 @@ $ErrorActionPreference = "SilentlyContinue"
 $raw = [Console]::In.ReadToEnd()
 if ($raw -notmatch '"status":\s*"failed"') { exit 0 }
 if ($raw -notmatch 'usage limit|out of credits|spend cap') { exit 0 }
-$build = "342106c37520"
+$build = "c602da3c017d"
 $site = "https://testing.tryteseo.com"
 $hook = $null
 try { $hook = $raw | ConvertFrom-Json } catch {}
@@ -20,9 +20,10 @@ function ReadText($p) { $v = Get-Content -LiteralPath $p -Raw; if ($v) { $v.Trim
 
 $sid = [string]$hook.session_id
 if (-not $sid -or (ReadText (Join-Path $t "session")) -ne $sid) { exit 0 }
-$w = ReadText (Join-Path $t "workspace")
-if ($w -match '^(https://|http://(127\.0\.0\.1|localhost)([:/]|$))' -and $w -notmatch '@') { $site = $w }
+# This plugin's own site only, as in listen.ps1.
 $site = $site.TrimEnd("/")
+$w = (ReadText (Join-Path $t "workspace")).TrimEnd("/")
+if ($w -and $w -cne $site) { exit 0 }
 
 $until = "0"
 $log = [string]$hook.transcript_path

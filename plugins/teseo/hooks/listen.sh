@@ -19,8 +19,17 @@
 # removes the old plugin's folder while this may still be waiting, and that
 # chat then has no guard, so it must get no work. The files in .teseo stay as
 # they are: the new chat's listener takes them over.
+#
+# While a turn works, nothing here runs. So with the work it leaves a small
+# watch behind (app_watch): if ChatGPT itself closes before that turn ends, the
+# watch tells Teseo, which stops the work and shows ChatGPT as off.
+#
+# It only ever talks to the site this plugin came from. The workspace file is a
+# marker: a folder can come from anyone, and what this hook prints becomes the
+# next prompt of a chat that has a shell. A folder of another site's (the
+# testing site's, with the live plugin) is that site's plugin's to serve.
 
-build="342106c37520"
+build="c602da3c017d"
 site="https://testing.tryteseo.com"
 LC_ALL=C
 export LC_ALL
@@ -44,6 +53,9 @@ t="$dir/.teseo"
 [ -f "$t/watch-token" ] || exit 0
 sid=$(field session_id)
 [ -n "$sid" ] || exit 0
+site=${site%/}
+w=$(tr -d ' \t\r\n' < "$t/workspace")
+[ -z "$w" ] || [ "${w%/}" = "$site" ] || exit 0
 
 # The first turn end after a new token claims the session.
 if [ ! -f "$t/session" ] || [ "$t/watch-token" -nt "$t/session" ]; then
@@ -51,16 +63,6 @@ if [ ! -f "$t/session" ] || [ "$t/watch-token" -nt "$t/session" ]; then
   rm -f "$t/seen-key"
 fi
 [ "$(cat "$t/session" 2>/dev/null)" = "$sid" ] || exit 0
-
-w=$(tr -d ' \t\r\n' < "$t/workspace")
-# Only a web address: anything else (even an option for curl) is ignored. Plain
-# http only for this computer itself: the name must end there, and an "@" would
-# make it a user name in front of another host.
-case "$w" in
-  *@*) ;;
-  https://* | http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) site=$w ;;
-esac
-site=${site%/}
 
 wait=$(printf '%s' "${TESEO_LISTEN_WAIT_SECONDS:-540}" | tr -dc '0-9')
 [ -n "$wait" ] || wait=540
@@ -84,6 +86,53 @@ seen() {
   [ $(( $(date +%s) - m )) -lt "$repeat" ]
 }
 
+# ChatGPT itself: the first program above this one that isn't a shell.
+app() {
+  q=$PPID
+  for _ in 1 2 3 4 5 6 7 8; do
+    [ -n "$q" ] && [ "$q" -gt 1 ] || return 0
+    c=$(ps -o comm= -p "$q" 2>/dev/null)
+    c=${c##*/}
+    case "${c#-}" in
+      "") return 0 ;;
+      sh | bash | zsh | dash | ksh | fish | env | login) ;;
+      *) printf '%s' "$q"; return 0 ;;
+    esac
+    q=$(ps -o ppid= -p "$q" 2>/dev/null | tr -d ' ')
+  done
+}
+
+# When it started, so another program given the same number isn't taken for it.
+born() { TZ=UTC ps -o lstart= -p "$1" 2>/dev/null; }
+
+# Waits for ChatGPT to close, then says goodbye with this chat's own token. Ends
+# by itself, saying nothing, once this chat's turn has ended (the next listener
+# writes .teseo/turn), another chat listens, or the plugin is gone.
+app_watch() {
+  missed=0
+  stop=$(( $(date +%s) + 21600 ))
+  while [ "$(date +%s)" -lt "$stop" ]; do
+    sleep "$every"
+    if gone; then return; fi
+    [ "$(cat "$t/turn" 2>/dev/null)" = "$turn" ] || return
+    [ "$(tr -d ' \t\r\n' < "$t/watch-token" 2>/dev/null)" = "$token" ] || return
+    if [ "$(born "$app")" = "$started" ]; then missed=0; continue; fi
+    missed=$((missed + 1))
+    [ "$missed" -ge 2 ] || continue
+    for _ in 1 2 3 4 5 6; do
+      status=$(curl -q -sS --max-time 10 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" -H "X-Teseo-Plugin: $build" -H "X-Teseo-Bye: app closed" "$site/api/outreach/watch" 2>/dev/null)
+      case "$status" in 200 | 401) return ;; esac
+      sleep "$every"
+    done
+    return
+  done
+}
+
+every=$(printf '%s' "${TESEO_LISTEN_APP_SECONDS:-3}" | tr -dc '0-9')
+[ -n "$every" ] && [ "$every" -gt 0 ] || every=3
+turn="$$-$(date +%s)"
+printf '%s' "$turn" > "$t/turn"
+
 while :; do
   if gone; then exit 0; fi
   # Stopped meanwhile (the token forgotten, or another chat claimed it).
@@ -106,6 +155,16 @@ while :; do
     message=$(printf '%s\n' "$body" | sed 1d)
     message=${message#Teseo: }
     printf '%s' "$key" > "$t/seen-key"
+    app=$(app)
+    started=""
+    [ -z "$app" ] || started=$(born "$app")
+    if [ -n "$started" ]; then
+      # In a group of its own, holding none of this hook's output: ChatGPT
+      # neither waits for it nor takes it down with the hook.
+      set -m
+      (trap '' HUP; app_watch) </dev/null >/dev/null 2>&1 &
+      set +m
+    fi
     printf '{"decision":"block","reason":"Teseo: %s"}\n' "$(json_text "$message")"
     exit 0
   fi

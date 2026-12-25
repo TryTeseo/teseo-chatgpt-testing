@@ -1,10 +1,17 @@
 # Teseo guard (PreToolUse, every tool), Windows twin of guard.sh. Keeps
-# outreach to drafts and LinkedIn reading, and each helper to its job. It does
-# nothing outside a Teseo folder (one with .teseo\workspace in it): plugin hooks
-# run in every ChatGPT chat. On a refusal it prints one deny line; otherwise nothing.
+# outreach to drafts and LinkedIn reading, and each helper to its job. Plugin
+# hooks run in every ChatGPT chat: it does nothing outside a Teseo folder (one
+# with .teseo\workspace in it), except for Teseo's own helpers, by name, so
+# losing that file doesn't free them. On a refusal it prints one deny line;
+# otherwise nothing.
 #
 # The "# rules:" lines list the names each rule matches. guard.sh has the same
-# lines, and src/server/chatgptGuard.test.ts checks they agree: change both.
+# lines and the same code_ patterns, and src/server/chatgptGuard.test.ts checks
+# they agree: change both.
+# rules: helpers outreach_firm outreach_research firm_research mail_check mail_status cv_reading setup_check
+# rules: helper-tools mcp__teseo_ mcp__gmail mcp__codex_apps__gmail outlook_email
+# rules: helper-search web_run
+# rules: helper-browser mcp__cua_repl__js mcp__cua_repl__js_reset mcp__cua_repl__turn_ended mcp__node_repl__js mcp__node_repl__js_reset mcp__node_repl__turn_ended
 # rules: research-allow webrun web__run web_run clockcurr_time collaborationsend_message collaborationwait_agent collaborationlist_agents wait sleep
 # rules: research-deny spawn
 # rules: shell bash exec_command write_stdin shell powershell apply_patch
@@ -50,15 +57,20 @@ function TeseoFolder($d) {
   return (Test-Path -LiteralPath (Join-Path (Join-Path $d ".teseo") "workspace") -PathType Leaf)
 }
 
+function TeseoHelper($a) {
+  return ("$a" -match '^(outreach_firm|outreach_research|firm_research|mail_check|mail_status|cv_reading|setup_check)$')
+}
+
 $t = "$(Field $data 'tool_name')".ToLower()
 
 # Fail closed: a step the guard can't read is blocked in a Teseo folder (the
-# input's cwd found as plain text, or the hook's own folder), and left alone
-# anywhere else.
+# input's cwd found as plain text, or the hook's own folder) and for Teseo's
+# helpers, and left alone anywhere else.
 if (-not $t) {
   $guess = $null
   if ($raw -match '"cwd"\s*:\s*"((?:[^"\\]|\\.)*)"') { try { $guess = [regex]::Unescape($Matches[1]) } catch {} }
-  if ((TeseoFolder $guess) -or (TeseoFolder (Get-Location).Path)) {
+  if ((TeseoFolder $guess) -or (TeseoFolder (Get-Location).Path) -or
+      $raw -match '"agent_type"\s*:\s*"(outreach_firm|outreach_research|firm_research|mail_check|mail_status|cv_reading|setup_check)"') {
     Deny "Teseo couldn't read this step, so it's blocked."
   }
   exit 0
@@ -67,13 +79,14 @@ if (-not $t) {
 # The chat's folder comes from the input: the hook itself may run elsewhere.
 $dir = "$(Field $data 'cwd')"
 if (-not $dir) { $dir = (Get-Location).Path }
-if (-not (TeseoFolder $dir)) { exit 0 }
 
 # The calling helper, from a top-level agent_type (not in OpenAI's docs:
 # re-check on each ChatGPT update). The main chat has none. Read at the top
 # level only, so a researcher named inside tool_input (a firm agent starting
 # one) isn't mistaken for the caller.
 $caller = "$(Field $data 'agent_type')"
+# The student's own chats elsewhere end here.
+if (-not (TeseoFolder $dir) -and -not (TeseoHelper $caller)) { exit 0 }
 $in = Field $data 'tool_input'
 
 # Research helpers get web search, public pages, the clock and reporting back,
@@ -94,10 +107,11 @@ if ($caller) {
     Deny "Teseo helpers don't use the shell."
   }
   # No helper touches the Teseo folder's settings: removing .teseo\workspace
-  # would switch this guard off. Only tool_input is read (the input's own
-  # transcript path is under .codex).
-  $args_ = ""
-  if ($null -ne $in) { try { $args_ = ($in | ConvertTo-Json -Depth 100 -Compress).ToLower() } catch { $args_ = $raw.ToLower() } }
+  # would switch this guard off for the main chat. Only tool_input is read
+  # (the input's own transcript path is under .codex).
+  $step = ""
+  if ($null -ne $in) { try { $step = "$($in | ConvertTo-Json -Depth 100 -Compress)" } catch { $step = $raw } }
+  $args_ = $step.ToLower()
   # ChatGPT's own bundled plugins (its Chrome plugin's browser client, which
   # outreach_firm imports to reach LinkedIn) are the one place under .codex a
   # helper may name; never with a .. (or %2e) anywhere in the step, once the
@@ -112,8 +126,33 @@ if ($caller) {
     }
   }
   # Only the outreach helper uses the browser (LinkedIn).
-  if ($t -match "cua|browser|computer|node_repl|chrome" -and $caller -ne "outreach_firm") {
-    Deny "Only Teseo's outreach helper uses the browser."
+  if ($t -match "cua|browser|computer|node_repl|chrome") {
+    if ($caller -ne "outreach_firm") { Deny "Only Teseo's outreach helper uses the browser." }
+    # Its code opens and reads pages, and nothing else: no clicking or typing,
+    # no files, programs or web requests of its own. A BACKSTOP, not a wall:
+    # code can be disguised past any list of words. The real limits are the
+    # browser allowlist in the folder's config.toml and ChatGPT's own sandbox.
+    # Every kind of quote reads as " (PowerShell 5.1 writes ' as \u0027), and
+    # escaped line breaks as spaces.
+    $code = $step -replace '\\u0027', '"' -creplace '\\[nrt]', ' ' -replace '\\"', '"' -replace '\\/', '/' -replace '[''`]', '"'
+    $code_acts = '(\. *|\[ *")(click|dblclick|fill|fillcredentials|type|typetext|press|presskey|presssequentially|keypress|paste|setvalue|selectoption|setinputfiles|setfiles|performsecondaryaction|drag|submit|requestsubmit|dispatchevent)(" *\])? *(\?\.)? *(\(|\.? *(call|apply|bind) *\()'
+    $code_calls = '(^|[^a-z0-9_$])((fetch|eval|require) *(\?\.)? *\(|process *(\?\.|\.[a-z]|\[))|(^|[^a-z0-9_$.])fs *\.[a-z]|xmlhttprequest|websocket|sendbeacon|child_process'
+    $code_modules = '(import|from) *\(? *"(fs|net|http|https|http2|tls|dgram|dns|vm|module|worker_threads)["/]|"node:'
+    # Function makes code out of text; function (small f) is everyday JavaScript.
+    $code_makers = '(^|[^A-Za-z0-9_$])Function *(\?\.)? *\(|(\. *|\[ *")constructor(" *\])? *(\?\.)? *\('
+    if ($code -match $code_acts -or $code -match $code_calls -or $code -match $code_modules -or $code -cmatch $code_makers) {
+      Deny "Teseo's outreach helper only opens and reads pages: no clicking, typing, files or web requests in its browser code."
+    }
+  }
+  # Of the connected tools, helpers get Teseo's and the mailbox's (whose own
+  # rules are below), by the start of the name: a calendar can invite people
+  # and a drive can share files, whatever word their names hold. outreach_firm
+  # also gets its browser and, like the research helpers, web search.
+  if ($t -match '^mcp__' -and
+      $t -notmatch '^(mcp__teseo_|mcp__gmail|mcp__codex_apps__gmail|mcp__(codex_apps__)?(microsoft_)?outlook_email)' -and
+      $t -notmatch '^(mcp__cua_repl__js|mcp__cua_repl__js_reset|mcp__cua_repl__turn_ended|mcp__node_repl__js|mcp__node_repl__js_reset|mcp__node_repl__turn_ended)$' -and
+      -not ($t -match '^mcp__.*web_run$' -and $caller -match '^outreach_firm$|research')) {
+    Deny "Teseo helpers use only Teseo's own tools and the student's mailbox."
   }
 }
 
