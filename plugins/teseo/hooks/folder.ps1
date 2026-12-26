@@ -8,7 +8,7 @@ function Say($what, $line) {
   @{ hookSpecificOutput = @{ hookEventName = "UserPromptSubmit"; additionalContext = $note } } | ConvertTo-Json -Compress -Depth 3
   exit 0
 }
-function Other { Say "this folder is not a Teseo folder, so nothing was written to it." "Teseo needs a folder of its own. Make a new, empty folder called TeseoGPT, open it in ChatGPT, then send the same message there." }
+function Other { Say "this folder is not a Teseo folder, so nothing was written to it." "Teseo only works in your TeseoGPT folder. Start a new chat, choose TeseoGPT above the message box, then send the same message there. No TeseoGPT yet? Make a new, empty folder with that name and open it in ChatGPT." }
 function Failed { Say "its files could not be written to this folder." "Teseo couldn't write to this folder. Make a new, empty folder called TeseoGPT, open it in ChatGPT, then send the same message there." }
 function IsLink($p) {
   $i = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
@@ -63,6 +63,16 @@ try {
     $wrote = $true
   }
 } catch { Failed }
+
+# The label Teseo's website opens this folder by (see folder.sh).
+try {
+  $git = Join-Path $dir ".git"
+  if (-not (IsLink $git) -and -not (Test-Path -LiteralPath (Join-Path $git "HEAD"))) {
+    foreach ($d in @("objects", "refs")) { [void][IO.Directory]::CreateDirectory((Join-Path $git $d)) }
+    [IO.File]::WriteAllText((Join-Path $git "config"), "[core]`n`trepositoryformatversion = 0`n`tbare = false`n[remote `"origin`"]`n`turl = https://teseo.invalid/teseo/teseogpt.git`n")
+    [IO.File]::WriteAllText((Join-Path $git "HEAD"), "ref: refs/heads/main`n")
+  }
+} catch {}
 
 if ($wrote) { Say "it just put its files in this folder, and ChatGPT only loads them in a new chat." "Your TeseoGPT folder is ready. Start a new chat in the TeseoGPT folder (trust the folder if it asks), then send the same message." }
 exit 0

@@ -30,7 +30,7 @@ say() {
   printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"Note from the Teseo plugin: %s Do not set anything up now. Call no tools. Reply with only this: %s"}}\n' "$1" "$2"
   exit 0
 }
-other() { say "this folder is not a Teseo folder, so nothing was written to it." "Teseo needs a folder of its own. Make a new, empty folder called TeseoGPT, open it in ChatGPT, then send the same message there."; }
+other() { say "this folder is not a Teseo folder, so nothing was written to it." "Teseo only works in your TeseoGPT folder. Start a new chat, choose TeseoGPT above the message box, then send the same message there. No TeseoGPT yet? Make a new, empty folder with that name and open it in ChatGPT."; }
 failed() { say "its files could not be written to this folder." "Teseo couldn't write to this folder. Make a new, empty folder called TeseoGPT, open it in ChatGPT, then send the same message there."; }
 
 src=$(cd "$(dirname "$0")/../folder" 2>/dev/null && pwd -P) || failed
@@ -68,6 +68,20 @@ for f in "$src"/codex/agents/*.toml; do
   put "codex/agents/${f##*/}" ".codex/agents/${f##*/}"
 done
 put teseo/workspace .teseo/workspace
+
+# The label Teseo's website opens this folder by: ChatGPT finds a project by its
+# git origin (CHATGPT_FOLDER_ORIGIN in src/lib/pairing.ts). An empty repository,
+# HEAD last as git goes by it; the address never exists, so nothing is contacted.
+# A repository already there is left alone. Nothing depends on it, so a failure
+# is silent, and it's no reason for a new chat.
+git="$dir/.git"
+if [ ! -L "$git" ] && [ ! -e "$git/HEAD" ] && [ ! -L "$git/HEAD" ]; then
+  {
+    mkdir -p "$git/objects" "$git/refs" &&
+      printf '[core]\n\trepositoryformatversion = 0\n\tbare = false\n[remote "origin"]\n\turl = https://teseo.invalid/teseo/teseogpt.git\n' >"$git/config" &&
+      printf 'ref: refs/heads/main\n' >"$git/HEAD"
+  } 2>/dev/null
+fi
 
 [ -z "$wrote" ] || say "it just put its files in this folder, and ChatGPT only loads them in a new chat." "Your TeseoGPT folder is ready. Start a new chat in the TeseoGPT folder (trust the folder if it asks), then send the same message."
 exit 0
