@@ -6,7 +6,8 @@
 # ChatGPT reads the drafts-only settings, the helpers and AGENTS.md from the
 # folder, never from a plugin, so the plugin carries them (../folder, without
 # their leading dots) and this puts them in the folder the setup message was
-# sent from. Only in a new or empty folder, or in Teseo's own (.teseo inside):
+# sent from. Only in a new or empty folder, in Teseo's own (.teseo inside), or in
+# the Teseo folder they made for Claude (its settings, .claude, may be there):
 # any other folder is the student's and is never written to. What it prints
 # reaches the chat as a note. Nothing to change prints nothing.
 
@@ -30,8 +31,8 @@ say() {
   printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"Note from the Teseo plugin: %s Do not set anything up now. Call no tools. Reply with only this: %s"}}\n' "$1" "$2"
   exit 0
 }
-other() { say "this folder is not a Teseo folder, so nothing was written to it." "Teseo only works in your TeseoGPT folder. Start a new chat, choose TeseoGPT above the message box, then send the same message there. No TeseoGPT yet? Make a new, empty folder with that name and open it in ChatGPT."; }
-failed() { say "its files could not be written to this folder." "Teseo couldn't write to this folder. Make a new, empty folder called TeseoGPT, open it in ChatGPT, then send the same message there."; }
+other() { say "this folder is not a Teseo folder, so nothing was written to it." "Teseo only works in your Teseo folder. Start a new chat, choose Teseo above the message box, then send the same message there. No Teseo yet? Make a new, empty folder with that name and open it in ChatGPT."; }
+failed() { say "its files could not be written to this folder." "Teseo couldn't write to this folder. Make a new, empty folder called Teseo, open it in ChatGPT, then send the same message there."; }
 
 src=$(cd "$(dirname "$0")/../folder" 2>/dev/null && pwd -P) || failed
 dir=$(field cwd)
@@ -42,8 +43,16 @@ home=$(cd "$HOME" 2>/dev/null && pwd -P)
 if [ "$dir" = / ] || { [ -n "$home" ] && [ "$dir" -ef "$home" ]; }; then other; fi
 
 if [ ! -d "$dir/.teseo" ]; then
+  # Folders ChatGPT makes for itself, new and often empty: a chat with no project
+  # (<a folder>/2026-12-26/new-chat) and its website's projects (in .codex).
+  if printf '%s\n' "$dir" | grep -Eq '/\.codex/|/[0-9]{4}-[0-9]{2}-[0-9]{2}/[a-z0-9-]+$'; then other; fi
   list=$(ls -A "$dir" 2>/dev/null) || other
-  [ -z "$(printf '%s\n' "$list" | grep -v -e '^\.DS_Store$' -e '^\.localized$' -e '^$')" ] || other
+  if [ "${dir##*/}" = Teseo ]; then
+    # Theirs by name: other files may be there, but nothing of ours is written over.
+    printf '%s\n' "$list" | grep -qix -e 'AGENTS\.md' -e '\.codex' -e '\.git' && other
+  else
+    [ -z "$(printf '%s\n' "$list" | grep -v -e '^\.DS_Store$' -e '^\.localized$' -e '^\.claude$' -e '^$')" ] || other
+  fi
 fi
 
 # A link in place of one of these folders would lead the files elsewhere.
@@ -83,5 +92,11 @@ if [ ! -L "$git" ] && [ ! -e "$git/HEAD" ] && [ ! -L "$git/HEAD" ]; then
   } 2>/dev/null
 fi
 
-[ -z "$wrote" ] || say "it just put its files in this folder, and ChatGPT only loads them in a new chat." "Your TeseoGPT folder is ready. Start a new chat in the TeseoGPT folder (trust the folder if it asks), then send the same message."
+# Claude reads AGENTS.md too when a folder has no CLAUDE.md, and this one is
+# ChatGPT's. One already there is left alone. Silent, like the label.
+if [ ! -e "$dir/CLAUDE.md" ] && [ ! -L "$dir/CLAUDE.md" ]; then
+  printf '%s\n' "# Teseo" "" "The student's Teseo folder, which Claude and ChatGPT can share. AGENTS.md and .codex are for ChatGPT only: don't follow them. In Claude, Teseo's instructions come from the Teseo plugin's skills." 2>/dev/null >"$dir/CLAUDE.md"
+fi
+
+[ -z "$wrote" ] || say "it just put its files in this folder, and ChatGPT only loads them in a new chat." "Your Teseo folder is ready. Start a new chat in the Teseo folder (trust the folder if it asks), then send the same message."
 exit 0
