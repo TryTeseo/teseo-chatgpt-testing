@@ -29,7 +29,7 @@
 # next prompt of a chat that has a shell. A folder of another site's (the
 # testing site's, with the live plugin) is that site's plugin's to serve.
 
-build="e1e48a8d46c7"
+build="d9e2635c3eee"
 site="https://testing.tryteseo.com"
 LC_ALL=C
 export LC_ALL

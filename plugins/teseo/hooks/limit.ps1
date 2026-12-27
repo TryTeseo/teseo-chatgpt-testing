@@ -4,7 +4,7 @@ $ErrorActionPreference = "SilentlyContinue"
 $raw = [Console]::In.ReadToEnd()
 if ($raw -notmatch '"status":\s*"failed"') { exit 0 }
 if ($raw -notmatch 'usage limit|out of credits|spend cap') { exit 0 }
-$build = "e1e48a8d46c7"
+$build = "d9e2635c3eee"
 $site = "https://testing.tryteseo.com"
 $hook = $null
 try { $hook = $raw | ConvertFrom-Json } catch {}

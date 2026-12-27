@@ -2,7 +2,7 @@
 # that file's notes. Does nothing outside a Teseo folder (.teseo/workspace).
 # Untested until Part 5's Windows run.
 $ErrorActionPreference = "SilentlyContinue"
-$build = "e1e48a8d46c7"
+$build = "d9e2635c3eee"
 $site = "https://testing.tryteseo.com"
 $every = 3
 if ($env:TESEO_LISTEN_APP_SECONDS -match '^\d+$' -and [int]$env:TESEO_LISTEN_APP_SECONDS -gt 0) { $every = [int]$env:TESEO_LISTEN_APP_SECONDS }
