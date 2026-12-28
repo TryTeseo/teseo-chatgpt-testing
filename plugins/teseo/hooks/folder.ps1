@@ -10,9 +10,11 @@ function Say($what, $line) {
 }
 function Other { Say "this folder is not a Teseo folder, so nothing was written to it." "Teseo only works in your Teseo folder. Start a new chat, choose Teseo above the message box, then send the same message there. No Teseo yet? Make a new, empty folder with that name and open it in ChatGPT." }
 function Failed { Say "its files could not be written to this folder." "Teseo couldn't write to this folder. Make a new, empty folder called Teseo, open it in ChatGPT, then send the same message there." }
+# A link that leads elsewhere. Not every reparse point is one: OneDrive marks
+# each file it keeps in step that way, and Documents is often in OneDrive.
 function IsLink($p) {
   $i = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
-  return ($i -and ($i.Attributes -band [IO.FileAttributes]::ReparsePoint))
+  return ($i -and ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (@("SymbolicLink", "Junction") -contains $i.LinkType))
 }
 
 $hook = $null
